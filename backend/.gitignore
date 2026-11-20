@@ -1,0 +1,5 @@
+#Librerías instaladas con npm install
+node_modules/
+
+#Configuración local con los datos privados (cada uno crea el suyo desde .env.ejemplo)
+.env
