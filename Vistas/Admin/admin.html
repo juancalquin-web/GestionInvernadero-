@@ -13,11 +13,15 @@
         <header class="navbar">
             <!--Encabezado página admin-->
             <a href="admin.html" class="logo logo-admin">&#x1FAB4; &#x1F6E1;&#xFE0F; Gestión de Invernaderos</a>
-            <nav class="nav-links">
-                <a href="admin.html" class="nav-button active">Inicio Administrador</a>
-                <a href="admin-usuarios.html" class="nav-button">Usuarios</a>
-                <a href="admin-invernaderos.html" class="nav-button">Invernaderos</a>
-                <a href="../login.html" class="nav-button button-logout">Cerrar Sesión</a>
+            <!--Mismo menú que admin-usuarios.html: en celular los enlaces se ocultan y se abren con el botón Menú-->
+            <nav class="navbar-navigation" aria-label="Navegación principal">
+                <input type="checkbox" id="menu-toggle" class="menu-toggle"><label for="menu-toggle" class="menu-toggle-label">&#x2630; Menú</label>
+                <div class="nav-links">
+                    <a href="admin.html" class="nav-button active">Inicio Administrador</a>
+                    <a href="admin-usuarios.html" class="nav-button">Usuarios</a>
+                    <a href="admin-invernaderos.html" class="nav-button">Invernaderos</a>
+                    <a href="../login.html" class="nav-button button-logout">Cerrar Sesión</a>
+                </div>
             </nav>
         </header>
 
