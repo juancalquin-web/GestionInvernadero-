@@ -692,6 +692,7 @@ document.addEventListener('alpine:init', () => {
     //Busca el correo ingresado entre los usuarios registrados y redirige a la opágina de inicio que 
     //corresponda según su rol: admin->admin.html y usuario->dashboard.html
     Alpine.data('login', () => ({
+        cargando: false,
         correo: '',
         clave: '',
         error: '',
@@ -729,32 +730,37 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        ingresar() {
+        async ingresar() {
             this.error = '';
             if (!this.validar()) {
                 return;
             }
 
+            this.cargando = true;
 
-            const correo = this.correo.trim().toLowerCase(); //para que si se escribe en mayúsculas igual funcione
-            const usuario = Alpine.store('datos').usuarios.find(
-                (u) => u.correo.toLowerCase() === correo && u.clave === this.clave //u de usuario
-            );
+            try {
+                const datos = await api.post('/auth/login',{
+                    correo: this.correo.trim().toLocaleLowerCase(),
+                    clave: this.clave
+                });
 
-            if(!usuario) {
-                this.error = 'Correo o contraseña ingresado incorrecto.';
-                return;
+                guardarSesion(datos.token, datos.usuario);
+
+                if(datos.usuario.rol === 'admin'){
+                    window.location.href = 'Admin/admin.html';
+                }
+                else{
+                    window.location.href = 'Usuario/dashboard.html';
+                }
             }
-
-            //Rutas para las vistas por rol.
-
-            if(usuario.rol === 'admin'){
-                window.location.href = 'Admin/admin.html';
+                catch (e){
+                this.error = e.message;
+                }
+                finally{
+                this.cargando = false;
+                }
             }
-            else{
-                window.location.href = 'Usuario/dashboard.html';
-            }
-        }
+            
     }));
 
     // Componente para el formulario de cultivo y sensor.
