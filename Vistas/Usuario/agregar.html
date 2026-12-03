@@ -37,6 +37,7 @@
   </section>
 
   <p class="success-mark" role="status" x-show="exito" x-text="exito"></p>
+  <p class="campo-error" role="alert" x-show="errorServidor" x-text="errorServidor"></p>
 
   <form id="formCultivo" class="card" x-show="tipo === 'cultivo'" x-cloak novalidate @submit.prevent="enviarCultivo()">
     <div>
@@ -58,7 +59,7 @@
       <p class="campo-error" id="error-fecha" x-show="erroresCultivo.fecha" x-text="erroresCultivo.fecha"></p>
     </div>
     <label class="checkbox-field"><input type="checkbox" x-model="cultivo.estacional"> Es estacional</label>
-    <button type="submit" class="button-primario">Crear registro</button>
+    <button type="submit" class="button-primario" :disabled="enviando">Crear registro</button>
   </form>
 
   <form id="formSensor" class="card" x-show="tipo === 'sensor'" x-cloak novalidate @submit.prevent="enviarSensor()">
@@ -88,7 +89,7 @@
         <option>Desconectado</option>
       </select>
     </div>
-    <button type="submit" class="button-primario">Crear registro</button>
+    <button type="submit" class="button-primario" :disabled="enviando">Crear registro</button>
   </form>
 </main>
 

@@ -5,10 +5,10 @@ const CACHE = 'invernadero-v2';
 // Archivos locales de la app
 const ARCHIVOS = [
   './',
-  'index.html',
   'manifest.json',
   'icons/icono-planta192.png',
   'icons/icono-planta512.png',
+  'JS/api.js',
   'JS/app.js',
   'CSS/global.css',
   'CSS/colorLogin.css',
@@ -46,6 +46,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
+  if (new URL(request.url).pathname.startsWith('/api')) {
+    return;
+  }
   if (request.method !== 'GET') {
     return;
   }

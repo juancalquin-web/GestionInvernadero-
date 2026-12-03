@@ -27,12 +27,13 @@
 </header>
 <main class="main-container" x-data>
   <h1>Mi Invernadero</h1>
+  <p class="campo-error" role="alert" x-show="$store.datos.error" x-text="$store.datos.error"></p>
     <section class="card" x-data="filtroCultivos()">
     <h2>Cultivos</h2>
     <div class="cultivo-controls">
       <div>
         <label for="filtro-tipo">Filtrar por tipo</label>
-        <select id="filtro-tipo" x-model="filtroTipo">
+        <select id="filtro-tipo" x-model="filtroTipo" @change="aplicar()">
           <option value="">Todos los tipos</option>
           <template x-for="tipo in tipos" :key="tipo">
             <option :value="tipo" x-text="tipo"></option>
@@ -41,7 +42,7 @@
       </div>
       <div>
         <label for="orden-fecha">Ordenar por fecha</label>
-        <select id="orden-fecha" x-model="orden">
+        <select id="orden-fecha" x-model="orden" @change="aplicar()">
           <option value="fecha-asc">Más antigua primero</option>
           <option value="fecha-desc">Más reciente primero</option>
         </select>
@@ -52,6 +53,7 @@
       <button type="button" class="button-secundario" @click="limpiarFiltro()" x-show="filtroTipo !== ''">Quitar filtro</button>
     </p>
     <p class="mensaje-exito" role="status" x-show="mensajeCultivo !== ''" x-text="mensajeCultivo"></p>
+    <p class="campo-error" role="alert" x-show="errorCultivo" x-text="errorCultivo"></p>
     <div class="table-container" x-show="cultivosVisibles.length > 0">
       <table class="tabla-cultivos">
         <thead>
@@ -111,6 +113,7 @@
   <section class="card" x-data="edicionSensores()">
     <h2>Sensores</h2>
     <p class="mensaje-exito" role="status" x-show="mensajeSensor !== ''" x-text="mensajeSensor"></p>
+    <p class="campo-error" role="alert" x-show="errorSensor" x-text="errorSensor"></p>
     <div class="table-container">
       <table class="tabla-sensores">
         <thead>
