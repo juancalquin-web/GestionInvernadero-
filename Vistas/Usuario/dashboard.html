@@ -27,6 +27,7 @@
 </header>
 <main class="main-container" x-data="resumen">
   <h1>Resumen del Invernadero</h1>
+  <p class="campo-error" role="alert" x-show="$store.datos.error" x-text="$store.datos.error"></p>
   <div class="dashboard-grid">
     <article class="card metric-card"><h2>Cultivos registrados</h2><p class="metric-value" x-text="cultivosRegistrados"></p></article>
     <article class="card metric-card"><h2>Sensores activos</h2><p class="metric-value" x-text="sensoresActivos"></p></article>

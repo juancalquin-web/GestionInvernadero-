@@ -103,10 +103,48 @@ document.addEventListener('alpine:init', () => {
     }
 
     Alpine.store('datos', {
-        usuarios: copiar(datosOriginales.usuarios),
-        lecturas: copiar(datosOriginales.lecturas),
-        cultivos,
-        sensores,
+        usuarios: [],
+        lecturas: [],
+        cultivos: [],
+        sensores: [],
+        cargando: false,
+        error: '',
+
+        async cargarCultivos(tipo, orden){
+            this.error = '';
+            this.cargando = true;
+            try{
+                const params = new URLSearchParams();
+                if(tipo){
+                    params.set('tipo', tipo);
+                }
+                if(orden){
+                    params.set('orden', orden)
+                }
+                const datos = await api.get('/cultivos?' + params.toString());
+                this.cultivos = datos;
+            }
+            catch(e){
+                this.error = e.message;
+            }
+            finally{
+                this.cargando = false;
+            }
+        },
+        async cargarSensores(){
+            this.error = '';
+            this.cargando = true;
+            try{
+                const datos = await api.get('/sensores');
+                this.sensores = datos;
+            }
+            catch (e){
+                this.error = e.message;
+            }
+            finally{
+                this.cargando = false;
+            }
+        },
 
         //guardarSesion para guardar cambios de cultivos y sensores en la version de usuario en esa sesion en particular.
         guardarSesion(){
@@ -153,63 +191,43 @@ document.addEventListener('alpine:init', () => {
 
         //cultivo, usuarioId es provisorio hasta tener sesión real.
         //aquí el estado es false en vez de otra cosa porque puede estar desactivado o en mantenimiento
-        agregarCultivo({ nombre, tipo, fecha, estacional = false, usuarioId = 1 }) {
-        const cultivo = {
-            id: this.siguienteId(this.cultivos),
-            usuarioId,
-            nombre,
-            tipo,
-            fecha,
-            estacional
-        };
-        this.cultivos.push(cultivo);
+        async agregarCultivo({ nombre, tipo, fecha, estacional = false, }) {
+        const cultivo = await api.post('/cultivos', { nombre, tipo, fecha, estacional});
+        await this.cargarCultivos();
         return cultivo;
         },
 
         //sensor, usuarioId es provisorio hasta tener sesión real.
-        agregarSensor({ nombre, descripcion, unidad, estado = 'Activo', usuarioId = 1 }) {
-            const sensor = {
-                id: this.siguienteId(this.sensores),
-                usuarioId,
-                nombre,
-                descripcion,
-                unidad,
-                estado
-            };
-            this.sensores.push(sensor);
-            return sensor;
+        async agregarSensor({ nombre, descripcion, unidad, estado = 'Activo' }) {
+            const sensor = await api.post('/sensores', { nombre, descripcion, unidad, estado});
+            await this.cargarSensores();
+            return sensor;   
         },
 
         // Actualiza un cultivo existente (temporal).
-        actualizarCultivo(id, datos) {
-            const cultivo = this.cultivos.find((c) => c.id === id);
-            if (cultivo) {
-                Object.assign(cultivo, datos);
-                this.guardarSesion();
-            }
+         async actualizarCultivo(id, datos) {
+            const cultivo = await api.put('/cultivos/' + id, datos);
+            await this.cargarCultivos();
             return cultivo;
         },
 
         // Elimina un cultivo (temporal).
-        eliminarCultivo(id) {
-            this.cultivos = this.cultivos.filter((c) => c.id !== id);
-            this.guardarSesion();
+        async eliminarCultivo(id) {
+           await api.delete('/cultivos/' + id);
+           await this.cargarCultivos();
         },
 
         // Actualiza un sensor existente (temporal).
-        actualizarSensor(id, datos) {
-            const sensor = this.sensores.find((s) => s.id === id);
-            if (sensor) {
-                Object.assign(sensor, datos);
-                this.guardarSesion();
-            }
+        async actualizarSensor(id, datos) {
+            const sensor = await api.put('/sensores/' + id, datos);
+            await this.cargarSensores();
             return sensor;
         },
 
         // Elimina un sensor (temporal).
-        eliminarSensor(id) {
-            this.sensores = this.sensores.filter((s) => s.id !== id);
-            this.guardarSesion();
+        async eliminarSensor(id) {
+            await api.delete('/sensores/' + id)
+            await this.cargarSensores();
         },
 
         // Alta de usuario (temporal). La clave inicial es 1234 y el rol, usuario.
@@ -252,6 +270,23 @@ document.addEventListener('alpine:init', () => {
 
     // Resumen del dashboard: todos los números se calculan desde el store.
     Alpine.data('resumen', () => ({
+        totalLecturas: 0,
+
+        async init(){
+            await Alpine.store('datos').cargarCultivos();
+            await Alpine.store('datos').cargarSensores();
+            await this.cargarResumen();
+        },
+        async cargarResumen(){
+            try{
+                const datos = await api.get('/resumen');
+                this.totalLecturas = datos.lecturas;
+            }
+            catch (e){
+                Alpine.store('datos').error = e.message;
+            }
+        },
+
         contarSensores(estado) {
             return Alpine.store('datos').sensores.filter((s) => s.estado === estado).length; //s de sensor 
         },
@@ -273,7 +308,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         get datosRecolectados() {
-            return Alpine.store('datos').lecturas.length;
+            return this.totalLecturas;
         },
 
         // Sensores que no están activos se muestran como alertas. !!(O^O)

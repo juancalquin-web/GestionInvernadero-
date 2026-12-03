@@ -33,7 +33,7 @@ async function api(ruta, opciones ){
     if(respuesta.status === 401 && token){
         cerrarSesion();
         window.location.replace('/Vistas/login.html');
-        return;
+        throw new Error('Sesión expirada');
     }
 
     if(respuesta.ok === false){
