@@ -2,8 +2,11 @@
 const path = require('path');
 const express = require('express');
 const { dbConectada } = require('./config/db');
+const { rutaNoEncontrada, manejarErrores } = require('./middlewares/errores');
+const cors = require('cors');
 
 const app = express();
+app.use(cors());
 
 // Permite leer el cuerpo de las peticiones en formato JSON (lo usarán login y CRUD).
 app.use(express.json());
@@ -16,6 +19,7 @@ app.get('/api/health', (req, res) => {
         baseDeDatos: dbConectada() ? 'conectada' : 'desconectada'
     });
 });
+app.use('/api', rutaNoEncontrada); // Todas las rutas /api que no existan caen aquí.
 
 // ------------------- Frontend --------------------
 // Carpeta raíz del proyecto (donde están Vistas, CSS, JS, Icons).
@@ -31,5 +35,7 @@ app.use('/Icons', express.static(path.join(raiz, 'Icons')));
 app.get('/', (req, res) => res.sendFile(path.join(raiz, 'index.html')));
 app.get('/manifest.json', (req, res) => res.sendFile(path.join(raiz, 'manifest.json')));
 app.get('/sw.js', (req, res) => res.sendFile(path.join(raiz, 'sw.js')));
+
+app.use(manejarErrores); 
 
 module.exports = app;
