@@ -28,10 +28,16 @@ async function api(ruta, opciones ){
     }
 
     const respuesta = await fetch('/api'+ ruta, { ...opciones, headers});
-    const datos = await respuesta.json();
+    const datos = await respuesta.json().catch(() => ({}));
+
+    if(respuesta.status === 401 && token){
+        cerrarSesion();
+        window.location.replace('/Vistas/login.html');
+        return;
+    }
 
     if(respuesta.ok === false){
-        throw new Error(datos.error || 'Error en la petición');
+        throw new Error(datos.error || 'Error en la petición (' + respuesta.status + ')');
     }
     
     return datos;
@@ -50,3 +56,21 @@ api.put = function(ruta, datos){
 api.delete = function(ruta) {
     return api(ruta, { method: 'DELETE'});
 };
+
+function exigirSesion(rolRequerido){
+    const token = obtenerToken();
+    const usuario = obtenerUsuario();
+
+    if(!token || !usuario){
+        window.location.replace('/Vistas/login.html');
+        return;
+    }
+    if(usuario.rol !== rolRequerido){
+        if (usuario.rol === 'admin'){
+            window.location.replace('/Vistas/Admin/admin.html');
+        }
+        else{
+            window.location.replace('/Vistas/Usuario/dashboard.html');
+        }
+    }
+}
