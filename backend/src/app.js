@@ -1,9 +1,9 @@
-// Configuración de Express: entrega las páginas del frontend y (en los siguientes pasos) la API.
+// Configuración de Express: entrega las páginas del frontend y la API.
 const path = require('path');
 const express = require('express');
-const { dbConectada } = require('./config/db');
-const { rutaNoEncontrada, manejarErrores } = require('./middlewares/errores');
 const cors = require('cors');
+const routes = require('./routes');
+const { rutaNoEncontrada, manejarErrores } = require('./middlewares/errores');
 
 const app = express();
 app.use(cors());
@@ -12,13 +12,7 @@ app.use(cors());
 app.use(express.json());
 
 // ---------------------- API ----------------------
-// Ruta de prueba para saber si el servidor y la base de datos están funcionando.
-app.get('/api/health', (req, res) => {
-    res.json({
-        ok: true,
-        baseDeDatos: dbConectada() ? 'conectada' : 'desconectada'
-    });
-});
+app.use('/api', routes);
 app.use('/api', rutaNoEncontrada); // Todas las rutas /api que no existan caen aquí.
 
 // ------------------- Frontend --------------------
@@ -36,6 +30,7 @@ app.get('/', (req, res) => res.sendFile(path.join(raiz, 'index.html')));
 app.get('/manifest.json', (req, res) => res.sendFile(path.join(raiz, 'manifest.json')));
 app.get('/sw.js', (req, res) => res.sendFile(path.join(raiz, 'sw.js')));
 
-app.use(manejarErrores); 
+// Siempre al final: formatea todos los errores como { error: "mensaje" }.
+app.use(manejarErrores);
 
 module.exports = app;

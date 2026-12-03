@@ -1,8 +1,8 @@
 // Error con un codigo HTTP. El middleware de manejo de errores lo transforma en una respuesta JSON
 class ApiError extends Error {
-    constructor(mensaje, statusCode) {
+    constructor(status, mensaje) {
         super(mensaje);
-        this.statusCode = statusCode;
+        this.status = status;
     }
 }
 

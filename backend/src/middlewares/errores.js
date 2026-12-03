@@ -10,7 +10,7 @@ function manejarErrores(err, req, res, next) {
     if (res.headersSent) return next(err);
 
     if (err instanceof ApiError) {
-        return res.status(err.statusCode).json({ error: err.message });
+         return res.status(err.status).json({ error: err.message });
     }
     if (err.name === 'ValidationError') {
         const mensajes = Object.values(err.errors).map((e) => e.message);

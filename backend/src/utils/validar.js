@@ -2,7 +2,7 @@
 // Si hay algo mal se lanza un ApiError 400 con un mensaje claro
 const ApiError = require('./ApiError');
 
-const error = (mensaje) => new ApiError(mensaje, 400);
+const error = (mensaje) => new ApiError(400, mensaje);
 
 function texto(valor, campo, max = 100) {
     if (typeof valor !== 'string' || valor.trim() === '') throw error(`${campo} es obligatorio`);
