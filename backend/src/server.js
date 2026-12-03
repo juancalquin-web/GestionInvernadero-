@@ -2,15 +2,20 @@
 // Si la base de datos no está disponible, se muestra el error y el servidor no parte.
 require('dotenv').config();
 
+const { poblarSiVacio } = require('./seed/seed');
 const app = require('./app');
 const { conectarDB } = require('./config/db');
 
 const PORT = process.env.PORT || 3000;
 
 conectarDB(process.env.MONGO_URI)
-    .then(() => {
+    .then(async () => {
+        const poblado = await poblarSiVacio();
+        if (poblado) {
+            console.log('Base de datos poblada automáticamente:', poblado);
+        }
         app.listen(PORT, () => {
-            console.log(`Servidor escuchando en http://localhost:${PORT}`);
+            console.log(`Servidor corriendo en http://localhost:${PORT}`);
         });
     })
     .catch((err) => {
