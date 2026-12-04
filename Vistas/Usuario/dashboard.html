@@ -25,6 +25,8 @@
 </header>
 <main class="main-container" x-data="resumen">
   <h1>Resumen del Invernadero</h1>
+   <p class="muted" x-show="cargando">Cargando resumen...</p>
+  <p class="error-general" role="alert" x-show="error" x-text="error"></p>
   <div class="dashboard-grid">
     <article class="card metric-card"><h2>Cultivos registrados</h2><p class="metric-value" x-text="cultivosRegistrados"></p></article>
     <article class="card metric-card"><h2>Sensores activos</h2><p class="metric-value" x-text="sensoresActivos"></p></article>
@@ -44,10 +46,42 @@
       <template x-for="sensor in alertas" :key="sensor.id">
         <p class="alert-item"><span :class="$store.datos.visualEstado(sensor.estado).clase" x-text="$store.datos.visualEstado(sensor.estado).icono + ' ' + sensor.estado"></span> <span x-text="sensor.nombre"></span></p>
       </template>
-      <p class="alert-item" x-show="alertas.length === 0">No hay alertas: todos los sensores están activos.</p>
+     <p class="alert-item" x-show="!cargando && !error && alertas.length === 0">No hay alertas: todos los sensores están activos.</p>
     </div>
   </section>
   <section class="card">
+      <section class="card" aria-labelledby="metricas-title">
+    <h2 id="metricas-title">Métricas de los sensores</h2>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Sensor</th>
+            <th scope="col">Lecturas</th>
+            <th scope="col">Promedio</th>
+            <th scope="col">Mínimo</th>
+            <th scope="col">Máximo</th>
+            <th scope="col">Último valor</th>
+            <th scope="col">Última lectura</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="m in metricas" :key="m.sensorId">
+            <tr>
+              <td x-text="m.sensor"></td>
+              <td x-text="m.cantidad"></td>
+              <td x-text="formatearValor(m.promedio, m.unidad)"></td>
+              <td x-text="formatearValor(m.minimo, m.unidad)"></td>
+              <td x-text="formatearValor(m.maximo, m.unidad)"></td>
+              <td x-text="formatearValor(m.ultimo, m.unidad)"></td>
+              <td x-text="formatearFecha(m.ultimaFecha)"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" x-show="!cargando && metricas.length === 0">Aún no tienes sensores registrados.</p>
+  </section>
     <h2>Navegación rápida</h2>
     <div class="quick-actions">
       <a href="agregar.html" class="button button-primario">+ Agregar recursos</a>

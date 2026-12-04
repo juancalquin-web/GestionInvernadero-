@@ -30,12 +30,14 @@
 
             <!--Panel de métricas globales-->
             <div class="admin-grid" x-data="resumenAdmin()">
+                <p class="error-general" role="alert" x-show="error" x-text="error" style="grid-column: 1 / -1;"></p>
                 <article class="card metric-card"><h2>Total de usuarios</h2><p class="metric-value" x-text="totalUsuarios"></p></article>
                 <article class="card metric-card"><h2>Cantidad de invernaderos</h2><p class="metric-value" x-text="cantidadInvernaderos"></p></article>
                 <article class="card metric-card"><h2>Total de cultivos</h2><p class="metric-value" x-text="totalCultivos"></p></article>
                 <article class="card metric-card"><h2>Total de sensores</h2><p class="metric-value" x-text="totalSensores"></p></article>
                 <article class="card metric-card"><h2>Datos recolectados</h2><p class="metric-value" x-text="datosRecolectados"></p></article>
             </div>
+            
             <!--cambio de métricas estáticas a las que están en store-->
         </main>
     </body>
