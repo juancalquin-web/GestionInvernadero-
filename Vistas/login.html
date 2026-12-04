@@ -13,7 +13,7 @@
   <main id="login">
     <h1>&#x1FAB4; Invernadero</h1>
     <p>Inicia sesión para continuar</p>
-    <p class="muted">Acceso de demostración: no es autenticación segura.</p>
+    <p class="muted"></p>
     <form x-data="login()" @submit.prevent="ingresar()" novalidate> <!--agregando los errores de validacion-->
       <div>
         <label for="usuario">Correo electrónico</label>
@@ -28,15 +28,8 @@
         <p class="campo-error" id="error-clave" x-show="errores.clave" x-text="errores.clave"></p>
       </div>
       <p class="error-general" role="alert" x-show="error" x-text="error"></p>
-      <button type="submit" class="button-primario">Ingresar</button>
+      <button type="submit" class="button-primario" :disabled="cargando" x-text="cargando ? 'Ingresando...' : 'Ingresar'"></button>
     </form>
-    <div class="demo-section">
-      <p class="demo-title">Acceso rápido de demostración</p>
-      <div class="demo-action">
-        <a href="Usuario/dashboard.html" class="button button-secundario">Ver como Usuario</a>
-        <a href="Admin/admin.html" class="button button-secundario">Ver como Administrador</a>
-      </div>
-    </div>
   </main>
 </body>
 </html>

@@ -17,113 +17,130 @@
   }
   //en otras palabras, no funciona con fetch
 })();
+     //--------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+const claveToken = 'invernadero: token';
+const claveUsuario = 'invernadero: usuario';
+
+
+const sesion = {
+    guardar(token, usuario) {
+        localStorage.setItem(claveToken, token);
+        localStorage.setItem(claveUsuario, JSON.stringify(usuario));
+    },
+
+    token() {
+        return localStorage.getItem(claveToken);
+    },
+
+    usuario() {
+        try {
+            return JSON.parse(localStorage.getItem(claveUsuario));
+        } catch (err) {
+            return null;
+        }
+    },
+
+    limpiar() {
+        localStorage.removeItem(claveToken);
+        localStorage.removeItem(claveUsuario);
+    }
+};
+
+
+async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
+    const opciones = { method: metodo, headers: {} };
+
+    if (sesion.token()) {
+        opciones.headers.Authorization = 'Bearer ' + sesion.token();
+    }
+    if (cuerpo !== undefined) {
+        opciones.headers['Content-Type'] = 'application/json';
+        opciones.body = JSON.stringify(cuerpo);
+    }
+
+    let respuesta;
+    try {
+        respuesta = await fetch('/api' + ruta, opciones);
+    } catch (err) {
+        throw new Error('No se pudo conectar con el servidor.');
+    }
+
+    
+    if (respuesta.status === 204) {
+        return null;
+    }
+
+    const datos = await respuesta.json().catch(() => ({}));
+
+    if (!respuesta.ok) {
+        
+        if (respuesta.status === 401 && sesion.token()) {
+            sesion.limpiar();
+            window.location.href = '/Vistas/login.html';
+        }
+                const error = new Error(datos.error || 'Ocurrió un error inesperado.');
+        error.estado = respuesta.status; // 400, 403, 404, 409...
+        throw error;
+    }
+
+    return datos;
+}
 //--------------------------------------------------------------------------------------------------------------------------------------------------------------
+       //--------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+function irAlPanel(usuario) {
+    if (usuario.rol === 'admin') {
+        window.location.replace('/Vistas/Admin/admin.html');
+    }
+    else {
+        window.location.replace('/Vistas/Usuario/dashboard.html');
+    }
+}
+
+function protegerVista() {
+    const ruta = window.location.pathname;
+    const usuario = sesion.usuario();
+    const tieneSesion = sesion.token() && usuario;
+
+    let rolRequerido = null;
+    if (ruta.includes('/Vistas/Admin/')) {
+        rolRequerido = 'admin';
+    }
+    else if (ruta.includes('/Vistas/Usuario/')) {
+        rolRequerido = 'usuario';
+    }
+
+    if (rolRequerido === null) {
+        if (tieneSesion && ruta.endsWith('login.html')) {
+            irAlPanel(usuario);
+        }
+        return;
+    }
+
+    if (!tieneSesion) {
+        sesion.limpiar();
+        window.location.replace('/Vistas/login.html');
+        return;
+    }
+
+    if (usuario.rol !== rolRequerido) {
+        irAlPanel(usuario);
+        return;
+    }
+
+    api('/auth/me').catch(() => {});
+}
+protegerVista();
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+        protegerVista();
+    }
+});
 
 document.addEventListener('alpine:init', () => {
 
-    const claveSesion = "invernadero: sesion";
-
-    const datosOriginales = {
-        usuarios: [
-        { id: 1, nombre: 'Juan Calquín', correo: 'juan.calquin@mail.udp.cl', clave: '1234', rol: 'usuario' },
-        { id: 2, nombre: 'Paulina González', correo: 'paulina.gonzalez10@mail.udp.cl', clave: '1234', rol: 'usuario' },
-        { id: 3, nombre: 'Diego Guzmán', correo: 'diego.guzman@mail.udp.cl', clave: '1234', rol: 'usuario' },
-        { id: 4, nombre: 'Administrador', correo: 'admin@mail.udp.cl', clave: 'admin123', rol: 'admin' }
-        ],
-
-        cultivos: [
-        { id: 1, usuarioId: 1, nombre: 'Cardenal', tipo: 'Flor', fecha: '2026-03-15', estacional: true },
-        { id: 2, usuarioId: 1, nombre: 'Canelo', tipo: 'Árbol', fecha: '2026-01-10', estacional: false },
-        { id: 3, usuarioId: 2, nombre: 'Tomate Cherry', tipo: 'Alimentario', fecha: '2026-05-20', estacional: true },
-        { id: 4, usuarioId: 2, nombre: 'Nomeolvides', tipo: 'Flor', fecha: '2026-04-02', estacional: true },
-        { id: 5, usuarioId: 2, nombre: 'Maitén', tipo: 'Árbol', fecha: '2025-11-25', estacional: false },
-        { id: 6, usuarioId: 3, nombre: 'papa', tipo: 'Alimentario', fecha: '2026-06-08', estacional: true },
-        { id: 7, usuarioId: 3, nombre: 'Quillay', tipo: 'Árbol', fecha: '2026-09-30', estacional: false }
-        ],
-
-        sensores: [
-        { id: 1, usuarioId: 1, nombre: 'Juan_Humedad_Suelo_1', descripcion: 'Humedad del suelo en la zona 1', unidad: 'm^3/m^3', estado: 'Activo' },
-        { id: 2, usuarioId: 1, nombre: 'Juan_Acidez_Suelo_1', descripcion: 'Acidez del suelo en la zona 1', unidad: 'pH', estado: 'Activo' },
-        { id: 3, usuarioId: 1, nombre: 'Juan_Temperatura_1', descripcion: 'Temperatura del ambiente en la zona 1', unidad: '°C', estado: 'Activo' },
-        { id: 4, usuarioId: 2, nombre: 'Paulina_Humedad_Suelo_1', descripcion: 'Humedad del suelo en la zona 1', unidad: 'm^3/m^3', estado: 'Activo' },
-        { id: 5, usuarioId: 2, nombre: 'Paulina_Temperatura_1', descripcion: 'Temperatura del ambiente en la zona 1', unidad: '°C', estado: 'Activo' },
-        { id: 6, usuarioId: 2, nombre: 'Paulina_Humedad_Ambiente_1', descripcion: 'Humedad del aire en la zona 1', unidad: '%HR', estado: 'Activo' },
-        { id: 7, usuarioId: 2, nombre: 'Paulina_Acidez_Suelo_1', descripcion: 'Acidez del suelo en la zona 1', unidad: 'pH', estado: 'Desconectado' },
-        { id: 8, usuarioId: 3, nombre: 'Diego_Humedad_Suelo_1', descripcion: 'Humedad del suelo en la zona 1', unidad: 'm^3/m^3', estado: 'Mantenimiento' },
-        { id: 9, usuarioId: 3, nombre: 'Diego_Temperatura_1', descripcion: 'Temperatura del ambiente en la zona 1', unidad: '°C', estado: 'Activo' }
-        ],
-
-        lecturas: [
-        { sensor: 'Juan_Temperatura_1', fecha: '2026-10-27', valor: 19.5 },
-        { sensor: 'Juan_Temperatura_1', fecha: '2026-10-28', valor: 22.0 },
-        { sensor: 'Juan_Temperatura_1', fecha: '2026-10-29', valor: 21.0 },
-        { sensor: 'Juan_Acidez_Suelo_1', fecha: '2026-10-27', valor: 6.4 },
-        { sensor: 'Juan_Acidez_Suelo_1', fecha: '2026-10-28', valor: 6.6 },
-        { sensor: 'Juan_Acidez_Suelo_1', fecha: '2026-10-29', valor: 6.5 },
-        { sensor: 'Juan_Humedad_Suelo_1', fecha: '2026-10-27', valor: 0.35 },
-        { sensor: 'Juan_Humedad_Suelo_1', fecha: '2026-10-28', valor: 0.32 },
-        { sensor: 'Juan_Humedad_Suelo_1', fecha: '2026-10-29', valor: 0.30 },
-        { sensor: 'Paulina_Humedad_Ambiente_1', fecha: '2026-10-27', valor: 58 },
-        { sensor: 'Paulina_Humedad_Ambiente_1', fecha: '2026-10-28', valor: 62 },
-        { sensor: 'Paulina_Humedad_Ambiente_1', fecha: '2026-10-29', valor: 60 }
-        ]
-        };
-
-    //Por lo visto, entre lo que busqué, como estamos usando alpine con CDN,
-    //no se pueden leer los archivos json de forma local, por lo que se necesita una copia aquí
-    //Ya en el servidor apache, no debería haber problemas, creo :/ 
-
-    // Copia para no modificar los datos originales.
-    const copiar = (lista) => JSON.parse(JSON.stringify(lista));
-
-    //Posibles cambios en la sesión actual:
-    let cambios = {};
-    try{
-        cambios = JSON.parse(sessionStorage.getItem(claveSesion)) || {};
-    } catch (err) { //err de error
-        cambios = {};
-    }
-    
-    // Si no hay cambios guardados (null o indefinido), se usan los datos originales.
-    let cultivos;
-    if (cambios.cultivos != null) {
-        cultivos = cambios.cultivos;
-    } 
-    else {
-        cultivos = copiar(datosOriginales.cultivos);
-    }
-
-    let sensores;
-    if (cambios.sensores != null) {
-        sensores = cambios.sensores;
-    } 
-    else {
-        sensores = copiar(datosOriginales.sensores);
-    }
-
     Alpine.store('datos', {
-        usuarios: copiar(datosOriginales.usuarios),
-        lecturas: copiar(datosOriginales.lecturas),
-        cultivos,
-        sensores,
-
-        //guardarSesion para guardar cambios de cultivos y sensores en la version de usuario en esa sesion en particular.
-        guardarSesion(){
-            sessionStorage.setItem(claveSesion, JSON.stringify({
-                cultivos: this.cultivos, 
-                sensores: this.sensores
-            }));
-        },
-
-        //cerrarSesion borra los cambios cuando se cierra la sesion
-        cerrarSesion() {
-            sessionStorage.removeItem(claveSesion);
-        },
-
-        // Clase CSS e icono según el estado de un sensor (se usa en varias vistas).
-        //como la entidad html no se puede leer como string para que aparezca el logo
-        //se usa el unicode aquí.
         visualEstado(estado) {
             if (estado === 'Activo') {
                 return { clase: 'success-mark', icono: '\u{1F7E2}' };
@@ -134,130 +151,42 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        // Texto de la columna Estacional de los cultivos.
         textoEstacional(estacional) {
             if (estacional) {
                 return 'Si';
-            } 
+            }
             else {
                 return 'No';
             }
-        },
-
-
-        // Siguiente id disponible de una lista.
-        siguienteId(lista) {
-        return lista.reduce((max, r) => Math.max(max, r.id), 0) + 1;
-        },
-
-
-        //cultivo, usuarioId es provisorio hasta tener sesión real.
-        //aquí el estado es false en vez de otra cosa porque puede estar desactivado o en mantenimiento
-        agregarCultivo({ nombre, tipo, fecha, estacional = false, usuarioId = 1 }) {
-        const cultivo = {
-            id: this.siguienteId(this.cultivos),
-            usuarioId,
-            nombre,
-            tipo,
-            fecha,
-            estacional
-        };
-        this.cultivos.push(cultivo);
-        return cultivo;
-        },
-
-        //sensor, usuarioId es provisorio hasta tener sesión real.
-        agregarSensor({ nombre, descripcion, unidad, estado = 'Activo', usuarioId = 1 }) {
-            const sensor = {
-                id: this.siguienteId(this.sensores),
-                usuarioId,
-                nombre,
-                descripcion,
-                unidad,
-                estado
-            };
-            this.sensores.push(sensor);
-            return sensor;
-        },
-
-        // Actualiza un cultivo existente (temporal).
-        actualizarCultivo(id, datos) {
-            const cultivo = this.cultivos.find((c) => c.id === id);
-            if (cultivo) {
-                Object.assign(cultivo, datos);
-                this.guardarSesion();
-            }
-            return cultivo;
-        },
-
-        // Elimina un cultivo (temporal).
-        eliminarCultivo(id) {
-            this.cultivos = this.cultivos.filter((c) => c.id !== id);
-            this.guardarSesion();
-        },
-
-        // Actualiza un sensor existente (temporal).
-        actualizarSensor(id, datos) {
-            const sensor = this.sensores.find((s) => s.id === id);
-            if (sensor) {
-                Object.assign(sensor, datos);
-                this.guardarSesion();
-            }
-            return sensor;
-        },
-
-        // Elimina un sensor (temporal).
-        eliminarSensor(id) {
-            this.sensores = this.sensores.filter((s) => s.id !== id);
-            this.guardarSesion();
-        },
-
-        // Alta de usuario (temporal). La clave inicial es 1234 y el rol, usuario.
-        agregarUsuario({ nombre, correo, clave = '1234', rol = 'usuario' }) {
-            const usuario = {
-                id: this.siguienteId(this.usuarios),
-                nombre,
-                correo,
-                clave,
-                rol
-            };
-            this.usuarios.push(usuario);
-            this.guardarSesion();
-            return usuario;
-        },
-
-        // Actualiza nombre y correo de un usuario (temporal). La clave y el rol no cambian.
-        actualizarUsuario(id, datos) {
-            const usuario = this.usuarios.find((u) => u.id === id);
-            if (usuario) {
-                Object.assign(usuario, datos);
-                this.guardarSesion();
-            }
-            return usuario;
-        },
-
-        // Elimina un usuario y, en cascada, sus cultivos, sensores y las lecturas de esos sensores.
-        eliminarUsuario(id) {
-            const nombresSensores = this.sensores
-                .filter((s) => s.usuarioId === id)
-                .map((s) => s.nombre);
-
-            this.usuarios = this.usuarios.filter((u) => u.id !== id);
-            this.cultivos = this.cultivos.filter((c) => c.usuarioId !== id);
-            this.sensores = this.sensores.filter((s) => s.usuarioId !== id);
-            this.lecturas = this.lecturas.filter((l) => !nombresSensores.includes(l.sensor));
-            this.guardarSesion();
         }
     });
 
     // Resumen del dashboard: todos los números se calculan desde el store.
+              // Resumen del dashboard: los números vienen de GET /api/resumen.
     Alpine.data('resumen', () => ({
-        contarSensores(estado) {
-            return Alpine.store('datos').sensores.filter((s) => s.estado === estado).length; //s de sensor 
+        cargando: true,
+        error: '',
+        cultivosRegistrados: 0,
+        datosRecolectados: 0,
+        metricas: [], 
+        
+        async init() {
+            try {
+                const resumen = await api('/resumen');
+                this.cultivosRegistrados = resumen.cultivos;
+                this.datosRecolectados = resumen.lecturas;
+                this.metricas = resumen.metricas;
+            }
+            catch (err) {
+                this.error = err.message;
+            }
+            finally {
+                this.cargando = false;
+            }
         },
 
-        get cultivosRegistrados() {
-            return Alpine.store('datos').cultivos.length;
+        contarSensores(estado) {
+            return this.metricas.filter((m) => m.estado === estado).length; //m de métrica
         },
 
         get sensoresActivos() {
@@ -272,82 +201,126 @@ document.addEventListener('alpine:init', () => {
             return this.contarSensores('Desconectado');
         },
 
-        get datosRecolectados() {
-            return Alpine.store('datos').lecturas.length;
-        },
-
-        // Sensores que no están activos se muestran como alertas. !!(O^O)
         get alertas() {
-            return Alpine.store('datos').sensores.filter((s) => s.estado !== 'Activo');
+            return this.metricas
+                .filter((m) => m.estado !== 'Activo')
+                .map((m) => ({ id: m.sensorId, nombre: m.sensor, estado: m.estado }));
+        },
+
+        formatearValor(valor, unidad) {
+            if (valor === null || valor === undefined) {
+                return '—';
+            }
+            return `${valor} ${unidad}`;
+        },
+
+        formatearFecha(iso) {
+            if (!iso) {
+                return '—';
+            }
+            return new Date(iso).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
         }
     }));
 
-    // Métricas del panel de administración. Usan las mismas definiciones que el
-    // dashboard del usuario (cultivos, sensores y lecturas), para que los conteos coincidan.
+    
+    
     Alpine.data('resumenAdmin', () => ({
-        get totalUsuarios() {
-            // Se cuentan solo los usuarios con rol "usuario" (el administrador no tiene invernadero).
-            return Alpine.store('datos').usuarios.filter((u) => u.rol !== 'admin').length;
-        },
+        cargando: true,
+        error: '',
+        totalUsuarios: 0,
+        cantidadInvernaderos: 0,
+        totalCultivos: 0,
+        totalSensores: 0,
+        datosRecolectados: 0,
 
-        // Cada usuario con rol "usuario" tiene un invernadero. No he pensado qué hacer si quisieran más de uno O-o
-        get cantidadInvernaderos() {
-            return this.totalUsuarios;
-        },
-
-        get totalCultivos() {
-            return Alpine.store('datos').cultivos.length;
-        },
-
-        get totalSensores() {
-            return Alpine.store('datos').sensores.length;
-        },
-
-        get datosRecolectados() {
-            return Alpine.store('datos').lecturas.length;
+        async init() {
+            try {
+                const resumen = await api('/resumen');
+                this.totalUsuarios = resumen.usuarios;
+                this.cantidadInvernaderos = resumen.invernaderos;
+                this.totalCultivos = resumen.cultivos;
+                this.totalSensores = resumen.sensores;
+                this.datosRecolectados = resumen.lecturas;
+            }
+            catch (err) {
+                this.error = err.message;
+            }
+            finally {
+                this.cargando = false;
+            }
         }
     }));
 
-    // Orden y filtro por tipo de los cultivos
+        
     Alpine.data('filtroCultivos', () => ({
         filtroTipo: '',
         orden: 'fecha-asc',
+        cultivosVisibles: [],
+        tipos: [],
+        cargando: true,
+        errorCultivos: '',
 
-        // Tipos ordenados alfabéticamente, para el selector.
-        get tipos() {
-        const tipos = Alpine.store('datos').cultivos.map((c) => c.tipo);
-        return [...new Set(tipos)].sort((a, b) => a.localeCompare(b, 'es'));
+        async init() {
+            await this.cargarTipos();
+            await this.cargarCultivos();
+            // Cada vez que cambia el filtro o el orden se vuelve a consultar al backend.
+            this.$watch('filtroTipo', () => this.cargarCultivos());
+            this.$watch('orden', () => this.cargarCultivos());
         },
 
-        // Cultivos filtrados por tipo y ordenados por fecha (sin modificar el store).
-        get cultivosVisibles() {
-        const lista = Alpine.store('datos').cultivos
-            .filter((c) => this.filtroTipo === '' || c.tipo === this.filtroTipo);
+        
+        async cargarTipos() {
+            try {
+                const tipos = await api('/cultivos/tipos');
+                this.tipos = tipos.sort((a, b) => a.localeCompare(b, 'es'));
+            }
+            catch (err) {
+                this.errorCultivos = err.message;
+            }
+        },
 
-            lista.sort((a, b) => {
-                // Las fechas en formato AAAA-MM-DD se comparan bien como texto c:
-                let resultado = 0;
-                if (a.fecha < b.fecha) {
-                resultado = -1;
-                } 
-                else if (a.fecha > b.fecha) {
-                resultado = 1;
-                }
+        
+        async cargarCultivos() {
+            this.cargando = true;
+            this.errorCultivos = '';
 
-                // Para orden descendente se invierte el resultado.
-                if (this.orden === 'fecha-desc') {
-                resultado = -resultado;
-                }
-                return resultado;
-            });
-        return lista;
+            const params = new URLSearchParams();
+            if (this.filtroTipo !== '') {
+                params.set('tipo', this.filtroTipo);
+            }
+            if (this.orden === 'fecha-desc') {
+                params.set('orden', 'desc');
+            }
+            else {
+                params.set('orden', 'asc');
+            }
+
+            try {
+                this.cultivosVisibles = await api('/cultivos?' + params.toString());
+            }
+            catch (err) {
+                this.errorCultivos = err.message;
+            }
+            finally {
+                this.cargando = false;
+            }
+        },
+
+        
+        async refrescar() {
+            await this.cargarTipos();
+            if (this.filtroTipo !== '' && !this.tipos.includes(this.filtroTipo)) {
+                this.filtroTipo = ''; // el $watch vuelve a cargar la lista
+                return;
+            }
+            await this.cargarCultivos();
         },
 
         limpiarFiltro() {
             this.filtroTipo = '';
         },
 
-        // Edición de cultivos: el formulario se muestra bajo la tabla.
+        
         cultivoEditandoId: null,
         formCultivo: { nombre: '', tipo: '', fecha: '', estacional: false },
         erroresCultivo: {},
@@ -360,72 +333,114 @@ document.addEventListener('alpine:init', () => {
                 tipo: cultivo.tipo,
                 fecha: cultivo.fecha,
                 estacional: cultivo.estacional
-        };
-        this.erroresCultivo = {};
-        this.mensajeCultivo = '';
+            };
+            this.erroresCultivo = {};
+            this.mensajeCultivo = '';
+            this.errorCultivos = '';
         },
 
         cancelarEdicion() {
-        this.cultivoEditandoId = null;
-        this.erroresCultivo = {};
+            this.cultivoEditandoId = null;
+            this.erroresCultivo = {};
         },
 
         validarEdicion() {
-        const c = this.formCultivo;
-        const errores = {};
+            const c = this.formCultivo;
+            const errores = {};
 
-        if (!c.nombre.trim()) {
-            errores.nombre = 'Ingresa el nombre del cultivo.';
-        }
-        if (!c.tipo.trim()) {
-            errores.tipo = 'Ingresa el tipo de cultivo (por ejemplo, Flor o Alimentario).';
-        }
-        if (!c.fecha) {
-            errores.fecha = 'Selecciona la fecha de cultivo.';
-        }
+            if (!c.nombre.trim()) {
+                errores.nombre = 'Ingresa el nombre del cultivo.';
+            }
+            if (!c.tipo.trim()) {
+                errores.tipo = 'Ingresa el tipo de cultivo (por ejemplo, Flor o Alimentario).';
+            }
+            if (!c.fecha) {
+                errores.fecha = 'Selecciona la fecha de cultivo.';
+            }
 
-        this.erroresCultivo = errores;
-        return Object.keys(errores).length === 0;
+            this.erroresCultivo = errores;
+            return Object.keys(errores).length === 0;
         },
 
-        guardarEdicion() {
-        this.mensajeCultivo = '';
-        if (!this.validarEdicion()) {
-            return;
-        }
-        const nombre = this.formCultivo.nombre.trim();
-        Alpine.store('datos').actualizarCultivo(this.cultivoEditandoId, {
-            nombre,
-            tipo: this.formCultivo.tipo.trim(),
-            fecha: this.formCultivo.fecha,
-            estacional: this.formCultivo.estacional
-        });
-        this.mensajeCultivo = `Cultivo "${nombre}" actualizado.`;
-        this.cancelarEdicion();
+        
+        async guardarEdicion() {
+            this.mensajeCultivo = '';
+            this.errorCultivos = '';
+            if (!this.validarEdicion()) {
+                return;
+            }
+
+            const nombre = this.formCultivo.nombre.trim();
+            try {
+                await api(`/cultivos/${this.cultivoEditandoId}`, {
+                    metodo: 'PUT',
+                    cuerpo: {
+                        nombre,
+                        tipo: this.formCultivo.tipo.trim(),
+                        fecha: this.formCultivo.fecha,
+                        estacional: this.formCultivo.estacional
+                    }
+                });
+                this.mensajeCultivo = `Cultivo "${nombre}" actualizado.`;
+                this.cancelarEdicion();
+                await this.refrescar();
+            }
+            catch (err) {
+                this.errorCultivos = err.message;
+            }
         },
 
-        // Pide confirmación antes de borrar.
-        eliminarCultivo(cultivo) {
+        
+        async eliminarCultivo(cultivo) {
             const confirmar = window.confirm(`¿Eliminar el cultivo "${cultivo.nombre}"? Esta acción no se puede deshacer.`);
             if (!confirmar) {
                 return;
             }
-            if (this.cultivoEditandoId === cultivo.id) {
-                this.cancelarEdicion();
+
+            this.mensajeCultivo = '';
+            this.errorCultivos = '';
+            try {
+                await api(`/cultivos/${cultivo.id}`, { metodo: 'DELETE' });
+                if (this.cultivoEditandoId === cultivo.id) {
+                    this.cancelarEdicion();
+                }
+                this.mensajeCultivo = `Cultivo "${cultivo.nombre}" eliminado.`;
+                await this.refrescar();
             }
-            Alpine.store('datos').eliminarCultivo(cultivo.id);
-            this.mensajeCultivo = `Cultivo "${cultivo.nombre}" eliminado.`;
+            catch (err) {
+                this.errorCultivos = err.message;
+            }
         }
     }));
 
-    // Edición y eliminación de sensores (simulada). El nombre no se
-    // cambia porque las lecturas se relacionan con el sensor por ese nombre.
+    
     Alpine.data('edicionSensores', () => ({
+        sensores: [],
+        cargando: true,
+        errorSensor: '',
         sensorEditandoId: null,
         nombreSensor: '',
         formSensor: { descripcion: '', unidad: '', estado: 'Activo' },
         erroresSensor: {},
         mensajeSensor: '',
+
+        async init() {
+            await this.cargarSensores();
+        },
+
+        
+        async cargarSensores() {
+            this.cargando = true;
+            try {
+                this.sensores = await api('/sensores');
+            }
+            catch (err) {
+                this.errorSensor = err.message;
+            }
+            finally {
+                this.cargando = false;
+            }
+        },
 
         iniciarEdicion(sensor) {
             this.sensorEditandoId = sensor.id;
@@ -435,8 +450,9 @@ document.addEventListener('alpine:init', () => {
                 unidad: sensor.unidad,
                 estado: sensor.estado
             };
-        this.erroresSensor = {};
-        this.mensajeSensor = '';
+            this.erroresSensor = {};
+            this.mensajeSensor = '';
+            this.errorSensor = '';
         },
 
         cancelarEdicion() {
@@ -459,31 +475,52 @@ document.addEventListener('alpine:init', () => {
             return Object.keys(errores).length === 0;
         },
 
-        guardarEdicion() {
+       
+        async guardarEdicion() {
             this.mensajeSensor = '';
-             if (!this.validarEdicion()) {
+            this.errorSensor = '';
+            if (!this.validarEdicion()) {
                 return;
             }
-            Alpine.store('datos').actualizarSensor(this.sensorEditandoId, {
-                descripcion: this.formSensor.descripcion.trim(),
-                unidad: this.formSensor.unidad.trim(),
-                estado: this.formSensor.estado
-            });
-            this.mensajeSensor = `Sensor "${this.nombreSensor}" actualizado.`;
-            this.cancelarEdicion();
+
+            try {
+                await api(`/sensores/${this.sensorEditandoId}`, {
+                    metodo: 'PUT',
+                    cuerpo: {
+                        descripcion: this.formSensor.descripcion.trim(),
+                        unidad: this.formSensor.unidad.trim(),
+                        estado: this.formSensor.estado
+                    }
+                });
+                this.mensajeSensor = `Sensor "${this.nombreSensor}" actualizado.`;
+                this.cancelarEdicion();
+                await this.cargarSensores();
+            }
+            catch (err) {
+                this.errorSensor = err.message;
+            }
         },
 
-        // Pide confirmación antes de borrar.
-        eliminarSensor(sensor) {
-        const confirmar = window.confirm(`¿Eliminar el sensor "${sensor.nombre}"? Esta acción no se puede deshacer.`);
-        if (!confirmar) {
-            return;
-        }
-        if (this.sensorEditandoId === sensor.id) {
-            this.cancelarEdicion();
-        }
-        Alpine.store('datos').eliminarSensor(sensor.id);
-        this.mensajeSensor = `Sensor "${sensor.nombre}" eliminado.`;
+        
+        async eliminarSensor(sensor) {
+            const confirmar = window.confirm(`¿Eliminar el sensor "${sensor.nombre}"? También se borrarán todas sus lecturas. Esta acción no se puede deshacer.`);
+            if (!confirmar) {
+                return;
+            }
+
+            this.mensajeSensor = '';
+            this.errorSensor = '';
+            try {
+                await api(`/sensores/${sensor.id}`, { metodo: 'DELETE' });
+                if (this.sensorEditandoId === sensor.id) {
+                    this.cancelarEdicion();
+                }
+                this.mensajeSensor = `Sensor "${sensor.nombre}" eliminado.`;
+                await this.cargarSensores();
+            }
+            catch (err) {
+                this.errorSensor = err.message;
+            }
         }
     }));
     //Comienzo a pensar que estamos haciendo algo que no nos pedían,
@@ -494,35 +531,42 @@ document.addEventListener('alpine:init', () => {
 
     // Administración de usuarios: listado con conteos, eliminación con confirmación
     // y alta de usuario nuevo (todo simulado sobre el store).
-    Alpine.data('adminUsuarios', () => ({
+        Alpine.data('adminUsuarios', () => ({
+        usuarios: [],
+        cargando: true,
+        errorUsuarios: '',
+        enviando: false,
         mostrarForm: false,
-        nuevo: { nombre: '', correo: '' },
+        nuevo: { nombre: '', correo: '', clave: '' },
         erroresUsuario: {},
         mensajeUsuario: '',
 
-        // Edición de usuarios: el formulario se muestra bajo la tabla.
-        editandoId: null,
-        nombreEditando: '',
-        formEditar: { nombre: '', correo: '' },
-        erroresEditar: {},
-
-        contarCultivos(usuarioId) {
-            return Alpine.store('datos').cultivos.filter((c) => c.usuarioId === usuarioId).length;
+        async init() {
+            await this.cargarUsuarios();
         },
 
-        contarSensores(usuarioId) {
-            return Alpine.store('datos').sensores.filter((s) => s.usuarioId === usuarioId).length;
+        async cargarUsuarios() {
+            this.cargando = true;
+            try {
+                this.usuarios = await api('/admin/usuarios');
+            }
+            catch (err) {
+                this.errorUsuarios = err.message;
+            }
+            finally {
+                this.cargando = false;
+            }
         },
 
         abrirFormulario() {
-            this.cancelarEdicion();
             this.mostrarForm = true;
             this.mensajeUsuario = '';
+            this.errorUsuarios = '';
         },
 
         cancelarAlta() {
             this.mostrarForm = false;
-            this.nuevo = { nombre: '', correo: '' };
+            this.nuevo = { nombre: '', correo: '', clave: '' };
             this.erroresUsuario = {};
         },
 
@@ -537,152 +581,156 @@ document.addEventListener('alpine:init', () => {
 
             if (!correo) {
                 errores.correo = 'Ingresa el correo electrónico del usuario.';
-            } 
+            }
             else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
                 errores.correo = 'El correo no tiene un formato válido.';
-            } 
-            else if (Alpine.store('datos').usuarios.some((u) => u.correo.toLowerCase() === correo.toLowerCase())) {
-                errores.correo = 'Ya existe un usuario con ese correo.';
             }
+
+            if (!this.nuevo.clave) {
+                errores.clave = 'Ingresa una contraseña para el usuario.';
+            }
+            else if (this.nuevo.clave.length < 6) {
+                errores.clave = 'La contraseña debe tener al menos 6 caracteres.';
+            }
+
             this.erroresUsuario = errores;
             return Object.keys(errores).length === 0;
         },
 
-        crearUsuario() {
+        async crearUsuario() {
             this.mensajeUsuario = '';
+            this.errorUsuarios = '';
             if (!this.validarAlta()) {
                 return;
             }
+
             const nombre = this.nuevo.nombre.trim();
-            const correo = this.nuevo.correo.trim();
-            Alpine.store('datos').agregarUsuario({ nombre, correo });
-                this.mensajeUsuario = `Usuario "${nombre}" creado. Su clave inicial es 1234.`;
+            this.enviando = true;
+            try {
+                await api('/admin/usuarios', {
+                    metodo: 'POST',
+                    cuerpo: {
+                        nombre,
+                        correo: this.nuevo.correo.trim(),
+                        clave: this.nuevo.clave
+                    }
+                });
                 this.cancelarAlta();
-        },
-
-        iniciarEdicion(usuario) {
-            this.cancelarAlta();
-            this.editandoId = usuario.id;
-            this.nombreEditando = usuario.nombre;
-            this.formEditar = { nombre: usuario.nombre, correo: usuario.correo };
-            this.erroresEditar = {};
-            this.mensajeUsuario = '';
-        },
-
-        cancelarEdicion() {
-            this.editandoId = null;
-            this.erroresEditar = {};
-        },
-
-        validarEdicion() {
-            const nombre = this.formEditar.nombre.trim();
-            const correo = this.formEditar.correo.trim();
-            const errores = {};
-
-            if (!nombre) {
-                errores.nombre = 'Ingresa el nombre del usuario.';
+                this.mensajeUsuario = `Usuario "${nombre}" creado con un invernadero vacío.`;
+                await this.cargarUsuarios();
             }
-
-            if (!correo) {
-                errores.correo = 'Ingresa el correo electrónico del usuario.';
-            } 
-            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
-                errores.correo = 'El correo no tiene un formato válido.';
-            } 
-            else if (Alpine.store('datos').usuarios.some((u) => u.id !== this.editandoId && u.correo.toLowerCase() === correo.toLowerCase())) {
-                errores.correo = 'Ya existe otro usuario con ese correo.';
+            catch (err) {
+                if (err.estado === 409) {
+                    this.erroresUsuario = { correo: 'Ya existe un usuario con ese correo.' };
+                }
+                else {
+                    this.errorUsuarios = err.message;
+                }
             }
-
-            this.erroresEditar = errores;
-            return Object.keys(errores).length === 0;
+            finally {
+                this.enviando = false;
+            }
         },
 
-        guardarEdicion() {
-            this.mensajeUsuario = '';
-            if (!this.validarEdicion()) {
-                return;
-            }
-            const nombre = this.formEditar.nombre.trim();
-            const correo = this.formEditar.correo.trim();
-            Alpine.store('datos').actualizarUsuario(this.editandoId, { nombre, correo });
-                this.mensajeUsuario = `Usuario "${nombre}" actualizado.`;
-                this.cancelarEdicion();
-        },
-
-        // Pide confirmación antes de borrar. El administrador no se puede eliminar.
-        eliminarUsuario(usuario) {
+        async eliminarUsuario(usuario) {
             if (usuario.rol === 'admin') {
                 this.mensajeUsuario = 'No se puede eliminar al administrador.';
                 return;
             }
-            const confirmar = window.confirm(`¿Eliminar al usuario "${usuario.nombre}"? También se borrarán sus cultivos y sensores. Esta acción no se puede deshacer.`);
+            const confirmar = window.confirm(`¿Eliminar al usuario "${usuario.nombre}"? También se borrarán sus cultivos, sensores y datos. Esta acción no se puede deshacer.`);
             if (!confirmar) {
                 return;
             }
-            if (this.editandoId === usuario.id) {
-                this.cancelarEdicion();
-            }
-            Alpine.store('datos').eliminarUsuario(usuario.id);
+
+            this.mensajeUsuario = '';
+            this.errorUsuarios = '';
+            try {
+                await api(`/admin/usuarios/${usuario.id}`, { metodo: 'DELETE' });
                 this.mensajeUsuario = `Usuario "${usuario.nombre}" eliminado.`;
+                await this.cargarUsuarios();
+            }
+            catch (err) {
+                this.errorUsuarios = err.message;
+            }
         }
     }));
 
     // Consulta global de cultivos y sensores de todos los usuarios, con filtro por usuario.
     //Cada filtro nuevo es sufrir :c
-    Alpine.data('invernaderosGlobal', () => ({
+        Alpine.data('invernaderosGlobal', () => ({
         usuarioId: '',
+        usuarios: [],
+        invernaderos: [],
+        cargando: true,
+        error: '',
 
-        nombreUsuario(id) {
-            const usuario = Alpine.store('datos').usuarios.find((u) => u.id === id);
-            if (usuario) {
-                return usuario.nombre;
-            } 
-            else {
-                return '';
+        async init() {
+            try {
+                const todos = await api('/admin/usuarios');
+                this.usuarios = todos.filter((u) => u.rol === 'usuario');
+            }
+            catch (err) {
+                this.error = err.message;
+            }
+
+            await this.cargarInvernaderos();
+            this.$watch('usuarioId', () => this.cargarInvernaderos());
+        },
+
+        async cargarInvernaderos() {
+            const elegido = this.usuarioId;
+            this.cargando = true;
+            this.error = '';
+
+            let ruta = '/admin/invernaderos';
+            if (elegido !== '') {
+                ruta += '?usuarioId=' + encodeURIComponent(elegido);
+            }
+
+            try {
+                const invernaderos = await api(ruta);
+                if (this.usuarioId === elegido) {
+                    this.invernaderos = invernaderos;
+                }
+            }
+            catch (err) {
+                this.error = err.message;
+                this.invernaderos = [];
+            }
+            finally {
+                this.cargando = false;
             }
         },
 
-        // Lista unificada de cultivos y sensores, con propietario y estado para la tabla.
-        get recursos() {
+        get recursosVisibles() {
             const store = Alpine.store('datos');
             const lista = [];
 
-            store.cultivos.forEach((c) => {
-                lista.push({
-                    clave: `c${c.id}`,
-                    usuarioId: c.usuarioId,
-                    propietario: this.nombreUsuario(c.usuarioId),
-                    recurso: c.nombre,
-                    tipo: `Cultivo (${c.tipo})`,
-                    estado: '—',
-                    clase: ''
+            this.invernaderos.forEach((invernadero) => {
+                invernadero.cultivos.forEach((c) => {
+                    lista.push({
+                        clave: `c${c.id}`,
+                        propietario: invernadero.usuario.nombre,
+                        recurso: c.nombre,
+                        tipo: `Cultivo (${c.tipo})`,
+                        estado: '—',
+                        clase: ''
+                    });
                 });
-            });
 
-            store.sensores.forEach((s) => {
-                lista.push({
-                    clave: `s${s.id}`,
-                    usuarioId: s.usuarioId,
-                    propietario: this.nombreUsuario(s.usuarioId),
-                    recurso: s.nombre,
-                    tipo: `Sensor (${s.unidad})`,
-                    estado: s.estado,
-                    clase: store.visualEstado(s.estado).clase
+                invernadero.sensores.forEach((s) => {
+                    lista.push({
+                        clave: `s${s.id}`,
+                        propietario: invernadero.usuario.nombre,
+                        recurso: s.nombre,
+                        tipo: `Sensor (${s.unidad})`,
+                        estado: s.estado,
+                        clase: store.visualEstado(s.estado).clase
+                    });
                 });
             });
 
             return lista;
-        },
-
-        // Recursos del usuario elegido en el filtro (o todos si no hay filtro).
-        get recursosVisibles() {
-            if (this.usuarioId === '') {
-                return this.recursos;
-            } 
-            else {
-                const id = Number(this.usuarioId);
-                return this.recursos.filter((r) => r.usuarioId === id); //r de recursos
-            }
         }
     }));
 
@@ -696,6 +744,7 @@ document.addEventListener('alpine:init', () => {
         clave: '',
         error: '',
         errores: {},
+        cargando: false,
 
         //validar() --> valida que lo que se escribe esté correcto
         validar() {
@@ -729,67 +778,86 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        ingresar() {
+            async ingresar() {
             this.error = '';
             if (!this.validar()) {
                 return;
             }
 
+            this.cargando = true;
+            try {
+                const respuesta = await api('/auth/login', {
+                    metodo: 'POST',
+                    cuerpo: { correo: this.correo.trim(), clave: this.clave }
+                });
 
-            const correo = this.correo.trim().toLowerCase(); //para que si se escribe en mayúsculas igual funcione
-            const usuario = Alpine.store('datos').usuarios.find(
-                (u) => u.correo.toLowerCase() === correo && u.clave === this.clave //u de usuario
-            );
+                sesion.guardar(respuesta.token, respuesta.usuario);
 
-            if(!usuario) {
-                this.error = 'Correo o contraseña ingresado incorrecto.';
-                return;
+               
+                if (respuesta.usuario.rol === 'admin') {
+                    window.location.href = 'Admin/admin.html';
+                }
+                else {
+                    window.location.href = 'Usuario/dashboard.html';
+                }
             }
-
-            //Rutas para las vistas por rol.
-
-            if(usuario.rol === 'admin'){
-                window.location.href = 'Admin/admin.html';
+            catch (err) {
+                this.error = err.message;
             }
-            else{
-                window.location.href = 'Usuario/dashboard.html';
+            finally {
+                this.cargando = false;
             }
         }
     }));
 
-    // Componente para el formulario de cultivo y sensor.
-    //Valida los campos y guarda el registro en el store.
+    
     Alpine.data('crearRegistro', () => ({
         tipo: 'cultivo',
         exito: '',
-        errores: {},
+        errorGeneral: '',
+        enviando: false,
+        erroresCultivo: {},
+        erroresSensor: {},
         cultivo: { nombre: '', tipo: '', fecha: '', estacional: false },
         sensor: { nombre: '', descripcion: '', unidad: '', estado: 'Activo' },
 
-        // Al cambiar de formulario se limpian errores y mensajes anteriores.
+       
+        ariaInvalido(errores, campo) {
+            if (errores[campo]) {
+                return 'true';
+            }
+            else {
+                return 'false';
+            }
+        },
+
+        
         cambiarTipo() {
-        this.errores = {};
-        this.exito = '';
+            this.erroresCultivo = {};
+            this.erroresSensor = {};
+            this.exito = '';
+            this.errorGeneral = '';
         },
 
         validarCultivo() {
-        const c = this.cultivo; //c de cultivo
-        const errores = {};
+            const c = this.cultivo; 
+            const errores = {};
 
-        if (!c.nombre.trim()) {
-            errores.nombre = 'Ingresa el nombre del cultivo.';
-        }
-        if (!c.tipo.trim()) {
-            errores.tipo = 'Ingresa el tipo de cultivo (por ejemplo, Flor o Alimentario).';
-        }
-        if (!c.fecha) {
-            errores.fecha = 'Selecciona la fecha de cultivo.';
-        }
+            if (!c.nombre.trim()) {
+                errores.nombre = 'Ingresa el nombre del cultivo.';
+            }
+            if (!c.tipo.trim()) {
+                errores.tipo = 'Ingresa el tipo de cultivo (por ejemplo, Flor o Alimentario).';
+            }
+            if (!c.fecha) {
+                errores.fecha = 'Selecciona la fecha de cultivo.';
+            }
 
-        this.errores = errores;
-        return Object.keys(errores).length === 0;
+            this.erroresCultivo = errores;
+            return Object.keys(errores).length === 0;
         },
 
+        
         validarSensor() {
             const s = this.sensor; //s de sensor
             const nombre = s.nombre.trim();
@@ -797,12 +865,9 @@ document.addEventListener('alpine:init', () => {
 
             if (!nombre) {
                 errores.nombre = 'Ingresa el nombre del sensor.';
-            } 
+            }
             else if (!/^[A-Za-z0-9_]+$/.test(nombre)) {
                 errores.nombre = 'Usa solo letras, números y guion bajo (_). Ejemplo: Juan_Temperatura_2.';
-            } 
-            else if (Alpine.store('datos').sensores.some((x) => x.nombre.toLowerCase() === nombre.toLowerCase())) {
-                errores.nombre = 'Ya existe un sensor con ese nombre. Elige otro.';
             }
             if (!s.descripcion.trim()) {
                 errores.descripcion = 'Ingresa una descripción del sensor.';
@@ -811,64 +876,138 @@ document.addEventListener('alpine:init', () => {
                 errores.unidad = 'Ingresa la unidad que mide el sensor (por ejemplo, °C o pH).';
             }
 
-            this.errores = errores;
+            this.erroresSensor = errores;
             return Object.keys(errores).length === 0;
-            },
+        },
 
-        enviarCultivo() {
+        
+        async enviarCultivo() {
             this.exito = '';
+            this.errorGeneral = '';
             if (!this.validarCultivo()) {
                 return;
             }
+
             const nombre = this.cultivo.nombre.trim();
-            Alpine.store('datos').agregarCultivo({
-                nombre,
-                tipo: this.cultivo.tipo.trim(),
-                fecha: this.cultivo.fecha,
-                estacional: this.cultivo.estacional
-            });
-            this.cultivo = { nombre: '', tipo: '', fecha: '', estacional: false };
-            this.exito = `Cultivo "${nombre}" creado.`;
+            this.enviando = true;
+            try {
+                await api('/cultivos', {
+                    metodo: 'POST',
+                    cuerpo: {
+                        nombre,
+                        tipo: this.cultivo.tipo.trim(),
+                        fecha: this.cultivo.fecha,
+                        estacional: this.cultivo.estacional
+                    }
+                });
+                this.cultivo = { nombre: '', tipo: '', fecha: '', estacional: false };
+                this.exito = `Cultivo "${nombre}" creado.`;
+            }
+            catch (err) {
+                this.errorGeneral = err.message;
+            }
+            finally {
+                this.enviando = false;
+            }
         },
 
-        enviarSensor() {
+        // POST /sensores
+        async enviarSensor() {
             this.exito = '';
+            this.errorGeneral = '';
             if (!this.validarSensor()) {
                 return;
             }
+
             const nombre = this.sensor.nombre.trim();
-            Alpine.store('datos').agregarSensor({
-                nombre,
-                descripcion: this.sensor.descripcion.trim(),
-                unidad: this.sensor.unidad.trim(),
-                estado: this.sensor.estado
-            });
-            this.sensor = { nombre: '', descripcion: '', unidad: '', estado: 'Activo' };
-            this.exito = `Sensor "${nombre}" creado.`;
+            this.enviando = true;
+            try {
+                await api('/sensores', {
+                    metodo: 'POST',
+                    cuerpo: {
+                        nombre,
+                        descripcion: this.sensor.descripcion.trim(),
+                        unidad: this.sensor.unidad.trim(),
+                        estado: this.sensor.estado
+                    }
+                });
+                this.sensor = { nombre: '', descripcion: '', unidad: '', estado: 'Activo' };
+                this.exito = `Sensor "${nombre}" creado.`;
+            }
+            catch (err) {
+                if (err.estado === 409) {
+                    // Nombre repetido: se muestra junto al campo.
+                    this.erroresSensor = { nombre: 'Ya existe un sensor con ese nombre. Elige otro.' };
+                }
+                else {
+                    this.errorGeneral = err.message;
+                }
+            }
+            finally {
+                this.enviando = false;
+            }
         }
-    }));
+    }));     
 
     //----------------------------------------------------------------------------------------------------------------------------------
 
-    // Estadísticas: gráfico y tabla de lecturas por sensor, generados desde el store.
+        
     Alpine.data('estadisticas', () => ({
+        sensores: [],
+        lecturas: [],
         sensorNombre: '',
         limite: '10',
+        cargando: true,
+        error: '',
 
-        init() {
-            const primero = this.sensoresConLecturas[0];
-            this.sensorNombre = primero ? primero.nombre : '';
+        async init() {
+            try {
+                
+                this.sensores = await api('/sensores');
+                if (this.sensores.length > 0) {
+                    this.sensorNombre = this.sensores[0].nombre;
+                    await this.cargarLecturas();
+                }
+            }
+            catch (err) {
+                this.error = err.message;
+            }
+            finally {
+                this.cargando = false;
+            }
+
+            
+            this.$watch('sensorNombre', () => this.cargarLecturas());
         },
 
-        // Sensores que tienen al menos una lectura.
-        get sensoresConLecturas() {
-            const store = Alpine.store('datos');
-            const conLecturas = new Set(store.lecturas.map((l) => l.sensor));
-            return store.sensores.filter((s) => conLecturas.has(s.nombre));
+       
+        async cargarLecturas() {
+            const sensor = this.sensorActual;
+            this.error = '';
+            if (!sensor) {
+                this.lecturas = [];
+                return;
+            }
+
+            this.cargando = true;
+            try {
+                const lecturas = await api(`/sensores/${sensor.id}/lecturas`);
+                
+                if (this.sensorNombre === sensor.nombre) {
+                    this.lecturas = lecturas;
+                }
+            }
+            catch (err) {
+                this.error = err.message;
+                this.lecturas = [];
+            }
+            finally {
+                this.cargando = false;
+            }
         },
 
         get sensorActual() {
-            return this.sensoresConLecturas.find((s) => s.nombre === this.sensorNombre) || null;
+            return this.sensores.find((s) => s.nombre === this.sensorNombre) || null;
         },
 
         get unidad() {
@@ -876,30 +1015,29 @@ document.addEventListener('alpine:init', () => {
         },
 
         get tituloGrafico() {
-            return this.sensorActual ? `Lecturas de ${this.sensorActual.nombre}` : 'Sin lecturas';
+            return this.sensorActual ? `Lecturas de ${this.sensorActual.nombre}` : 'Sin sensores';
         },
 
-        // Lecturas del sensor elegido, en orden cronológico, limitadas a las últimas N.
+        
         get lecturasGrafico() {
-            return Alpine.store('datos').lecturas
-            .filter((l) => l.sensor === this.sensorNombre)
-            .sort((a, b) => a.fecha.localeCompare(b.fecha))
-            .slice(-Number(this.limite));
+            return [...this.lecturas]
+                .sort((a, b) => new Date(a.fecha) - new Date(b.fecha))
+                .slice(-Number(this.limite));
         },
 
-        // Tabla: las más recientes primero.
+        
         get lecturasTabla() {
             return [...this.lecturasGrafico].reverse();
         },
 
-        // Convierte AAAA-MM-DD a DD-MM-AAAA.
-        formatearFecha(fecha) {
-            const [anio, mes, dia] = fecha.split('-');
-            return `${dia}-${mes}-${anio}`;
-            //pensar que esto antes era un ejercicio completo evaluado en progra
+        
+        formatearFecha(iso) {
+            const f = new Date(iso);
+            const dos = (n) => String(n).padStart(2, '0');
+            return `${dos(f.getUTCDate())}-${dos(f.getUTCMonth() + 1)}-${f.getUTCFullYear()} ${dos(f.getUTCHours())}:${dos(f.getUTCMinutes())}`;
         },
 
-        // "Escapa" texto antes de insertarlo como HTML ya que alpine no lee archivos SVG
+        
         escapar(texto) {
             return String(texto)
                 .replace(/&/g, '&amp;')
@@ -909,14 +1047,13 @@ document.addEventListener('alpine:init', () => {
                 .replace(/'/g, '&#39;');
         },
 
-        // Coordenadas de cada punto dentro del viewBox 720 x 280.
-        get puntos() {
-            const datos = this.lecturasGrafico;
-            if (datos.length === 0) {
-                return [];
+        
+        get escala() {
+            const valores = this.lecturasGrafico.map((l) => l.valor);
+            if (valores.length === 0) {
+                return { min: 0, max: 1 };
             }
 
-            const valores = datos.map((l) => l.valor);
             let min = Math.min(...valores);
             let max = Math.max(...valores);
             if (min === max) {
@@ -924,9 +1061,17 @@ document.addEventListener('alpine:init', () => {
                 max += 1;
             }
             const margen = (max - min) * 0.1;
-            min -= margen;
-            max += margen;
+            return { min: min - margen, max: max + margen };
+        },
 
+        
+        get puntos() {
+            const datos = this.lecturasGrafico;
+            if (datos.length === 0) {
+                return [];
+            }
+
+            const { min, max } = this.escala;
             const xInicio = 60;
             const xFin = 700;
             const yBase = 235;
@@ -936,7 +1081,7 @@ document.addEventListener('alpine:init', () => {
                 let x;
                 if (datos.length === 1) {
                     x = (xInicio + xFin) / 2;
-                } 
+                }
                 else {
                     x = xInicio + i * (xFin - xInicio) / (datos.length - 1);
                 }
@@ -947,12 +1092,12 @@ document.addEventListener('alpine:init', () => {
                     y: y.toFixed(1),
                     valor: l.valor,
                     fecha,
-                    etiqueta: fecha.slice(0, 5)
+                    etiqueta: fecha.slice(0, 5) // DD-MM
                 };
             });
         },
 
-        // SVG del gráfico (se inserta con x-html; todo el texto va escapado).
+        
         get graficoHtml() {
             const puntos = this.puntos;
             if (puntos.length === 0) {
@@ -966,7 +1111,7 @@ document.addEventListener('alpine:init', () => {
             <text class="chart-label" x="${p.x}" y="260" text-anchor="middle">${this.escapar(p.etiqueta)}</text>
             </g>`).join('');
 
-            // Marcas del eje vertical: mínimo, punto medio y máximo, en la unidad del sensor.
+            
             const { min, max } = this.escala;
             const yDe = (v) => (235 - (v - min) / (max - min) * (235 - 40)).toFixed(1);
             const marcasY = [0, 0.5, 1].map((k) => {
@@ -993,18 +1138,30 @@ document.addEventListener('alpine:init', () => {
             ${marcas}
             <text class="chart-label" x="380" y="284" text-anchor="middle">Fecha (DD-MM)</text>
             </svg>`;
-            //horror puro, no habría puesto un gráfico de no ser por que nos lo piden
-            //quizás si lo dejaba estático pasaba piola ;-;
         }
     }));
+    
 
     //-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     //Restauración de valores iniciales en los datos al cverrar sesión
 
-    document.addEventListener('click', (e) => { //e de evento
-        if(e.target.closest('button-logout')){
-            sessionStorage.removeItem(claveSesion);
+    document.addEventListener('click', async (e) => { 
+        const enlace = e.target.closest('.button-logout');
+        if (!enlace) {
+            return;
         }
+        e.preventDefault();
+
+        try {
+            await api('/auth/logout', { metodo: 'POST' });
+        }
+        catch (err) {
+            // Aunque falle la llamada, la sesión local se cierra igual.
+        }
+
+        sesion.limpiar();
+        
+        window.location.href = '/Vistas/login.html';
     });
 });
