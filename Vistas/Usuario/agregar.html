@@ -35,6 +35,7 @@
   </section>
 
   <p class="success-mark" role="status" x-show="exito" x-text="exito"></p>
+  <p class="error-general" role="alert" x-show="errorGeneral" x-text="errorGeneral"></p>
 
   <form id="formCultivo" class="card" x-show="tipo === 'cultivo'" x-cloak novalidate @submit.prevent="enviarCultivo()">
     <div>
@@ -45,7 +46,7 @@
     </div>
     <div>
       <label for="tipoCultivo">Tipo de cultivo</label>
-      <input id="tipoCultivo" type="text" maxlength="60" x-model="cultivo.tipo" required
+      <input id="tipoCultivo" type="text" maxlength="40" x-model="cultivo.tipo" required
              :aria-invalid="ariaInvalido(erroresCultivo, 'tipo')" aria-describedby="error-tipoCultivo">
       <p class="campo-error" id="error-tipoCultivo" x-show="erroresCultivo.tipo" x-text="erroresCultivo.tipo"></p>
     </div>
@@ -56,7 +57,7 @@
       <p class="campo-error" id="error-fecha" x-show="erroresCultivo.fecha" x-text="erroresCultivo.fecha"></p>
     </div>
     <label class="checkbox-field"><input type="checkbox" x-model="cultivo.estacional"> Es estacional</label>
-    <button type="submit" class="button-primario">Crear registro</button>
+    <button type="submit" class="button-primario" :disabled="enviando">Crear registro</button>
   </form>
 
   <form id="formSensor" class="card" x-show="tipo === 'sensor'" x-cloak novalidate @submit.prevent="enviarSensor()">
@@ -86,23 +87,10 @@
         <option>Desconectado</option>
       </select>
     </div>
-    <button type="submit" class="button-primario">Crear registro</button>
+    <button type="submit" class="button-primario" :disabled="enviando">Crear registro</button>
   </form>
 </main>
 
-<script>
-  const selectorTipo = document.getElementById('tipo');
-  const formularioCultivo = document.getElementById('formCultivo');
-  const formularioSensor = document.getElementById('formSensor');
 
-  function actualizarFormulario() {
-    const mostrarCultivo = selectorTipo.value === 'cultivo';
-    formularioCultivo.hidden = !mostrarCultivo;
-    formularioSensor.hidden = mostrarCultivo;
-  }
-
-  selectorTipo.addEventListener('change', actualizarFormulario);
-  actualizarFormulario();
-</script>
 </body>
 </html>
