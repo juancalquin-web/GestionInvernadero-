@@ -30,20 +30,20 @@
             <section class="card admin-table-container" x-data="invernaderosGlobal()">
                 <h2>&#x1F4CB; Consulta global de invernaderos</h2>
                 <p>Cultivos y sensores de usuarios del sistema.</p>
+                <p class="error-general" role="alert" x-show="error" x-text="error"></p>
+                <p class="muted" x-show="cargando">Cargando invernaderos...</p>
 
                 <div class="admin-filter">
                 <label for="filter-usuario">Filtrar por usuario</label>
                 <select id="filter-usuario" x-model="usuarioId">
                     <option value="">Todos los usuarios</option>
-                    <template x-for="usuario in $store.datos.usuarios" :key="usuario.id">
-                    <option :value="String(usuario.id)" x-text="usuario.nombre"></option>
+                     <template x-for="usuario in usuarios" :key="usuario.id">
+                    <option :value="usuario.id" x-text="usuario.nombre"></option>
                     </template>
                 </select>
                 </div>
 
-                <p class="muted" x-show="recursosVisibles.length === 0" role="status">No hay cultivos ni sensores para este usuario.</p>
-                <p class="muted" x-show="recursosVisibles.length === 0">Soy Admin &#x1F60E;</p>
-                <!--En mi opinión, esta linea es un mal necesario :v-->
+                <p class="muted" x-show="!cargando && !error && recursosVisibles.length === 0" role="status">No hay cultivos ni sensores para este usuario.</p>
 
                 <div class="table-container" x-show="recursosVisibles.length > 0">
                 <table class="admin-table">
@@ -63,7 +63,7 @@
                 </table>
                 </div>
             </section>
-            <!--Todos los datos que estaban estáticos aquí ahota están en app.js -->
+            
         </main>
     </body>
 </html>
