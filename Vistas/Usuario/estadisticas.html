@@ -25,15 +25,17 @@
 </header>
 <main class="main-container" x-data="estadisticas()">
   <h1>Historial de datos de sensores</h1>
+  <p class="error-general" role="alert" x-show="error" x-text="error"></p>
   <section class="card">
     <div class="control-datos">
       <div class="filter-datos">
         <label for="sensor-pick">Seleccionar sensor</label>
         <select id="sensor-pick" x-model="sensorNombre">
-          <template x-for="s in sensoresConLecturas" :key="s.id">
+          <template x-for="s in sensores" :key="s.id"></template>
             <option :value="s.nombre" x-text="s.nombre + ' (' + s.unidad + ')'"></option>
           </template>
         </select>
+                <p class="muted" x-show="!cargando && sensores.length === 0">Aún no tienes sensores registrados.</p>
       </div>
       <div class="filter-datos">
         <label for="limit-pick">Mostrar últimos</label>
@@ -44,7 +46,7 @@
         </select>
       </div>
     </div>
-
+    <p class="muted" x-show="cargando">Cargando lecturas...</p>
     <figure class="chart-container" aria-labelledby="titulo-grafico">
       <figcaption id="titulo-grafico" x-text="tituloGrafico"></figcaption>
       <div x-html="graficoHtml"></div>
@@ -60,14 +62,14 @@
           </tr>
         </thead>
         <tbody>
-          <template x-for="l in lecturasTabla" :key="l.sensor + l.fecha">
+          <template x-for="l in lecturasTabla" :key="l.id"></template>
             <tr>
               <td x-text="formatearFecha(l.fecha)"></td>
               <td x-text="l.sensor"></td>
               <td x-text="l.valor + ' ' + unidad"></td>
             </tr>
           </template>
-          <tr x-show="lecturasTabla.length === 0">
+          <tr x-show="!cargando && lecturasTabla.length === 0"></tr>
             <td colspan="3">No hay lecturas para este sensor.</td>
           </tr>
         </tbody>
