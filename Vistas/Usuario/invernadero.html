@@ -27,6 +27,8 @@
   <h1>Mi Invernadero</h1>
     <section class="card" x-data="filtroCultivos()">
     <h2>Cultivos</h2>
+    <p class="error-general" role="alert" x-show="errorCultivos" x-text="errorCultivos"></p>
+    <p class="muted" x-show="cargando">Cargando cultivos...</p>
     <div class="cultivo-controls">
       <div>
         <label for="filtro-tipo">Filtrar por tipo</label>
@@ -45,7 +47,7 @@
         </select>
       </div>
     </div>
-    <p class="muted" x-show="cultivosVisibles.length === 0" role="status">
+    <p class="muted" x-show="!cargando && cultivosVisibles.length === 0" role="status"></p>
       No hay cultivos para este filtro.
       <button type="button" class="button-secundario" @click="limpiarFiltro()" x-show="filtroTipo !== ''">Quitar filtro</button>
     </p>
@@ -83,12 +85,12 @@
       <h3>Editar cultivo</h3>
       <div>
         <label for="edit-cultivo-nombre">Nombre</label>
-        <input id="edit-cultivo-nombre" type="text" maxlength="100" x-model="formCultivo.nombre" :aria-invalid="String(Boolean(erroresCultivo.nombre))">
+        <input id="edit-cultivo-nombre" type="text" maxlength="80" x-model="formCultivo.nombre" :aria-invalid="String(Boolean(erroresCultivo.nombre))">
         <span class="campo-error" x-show="erroresCultivo.nombre" x-text="erroresCultivo.nombre"></span>
       </div>
       <div>
         <label for="edit-cultivo-tipo">Tipo</label>
-        <input id="edit-cultivo-tipo" type="text" maxlength="50" x-model="formCultivo.tipo" :aria-invalid="String(Boolean(erroresCultivo.tipo))">
+        <input id="edit-cultivo-tipo" type="text" maxlength="40" x-model="formCultivo.tipo" :aria-invalid="String(Boolean(erroresCultivo.tipo))">
         <span class="campo-error" x-show="erroresCultivo.tipo" x-text="erroresCultivo.tipo"></span>
       </div>
       <div>
@@ -108,6 +110,8 @@
 
   <section class="card" x-data="edicionSensores()">
     <h2>Sensores</h2>
+    <p class="error-general" role="alert" x-show="errorSensor" x-text="errorSensor"></p>
+    <p class="muted" x-show="cargando">Cargando sensores...</p>
     <p class="mensaje-exito" role="status" x-show="mensajeSensor !== ''" x-text="mensajeSensor"></p>
     <div class="table-container">
       <table class="tabla-sensores">
@@ -121,7 +125,7 @@
           </tr>
         </thead>
         <tbody>
-          <template x-for="sensor in $store.datos.sensores" :key="sensor.id">
+          <template x-for="sensor in sensores" :key="sensor.id"></template>
           <tr>
             <td x-text="sensor.nombre"></td>
             <td x-text="sensor.descripcion"></td>
