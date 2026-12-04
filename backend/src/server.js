@@ -8,8 +8,8 @@ const { conectarDB } = require('./config/db');
 
 const PORT = process.env.PORT || 3000;
 
-if (!process.env.MONGO_URI) {
-    console.error('Falta la JWT_SECRET en el archivo .env');
+if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
+    console.error('Faltan MONGO_URI o JWT_SECRET en el archivo .env');
     process.exit(1);
 }
 
